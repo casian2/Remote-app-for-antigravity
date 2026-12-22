@@ -81,7 +81,11 @@ This script automatically:
 5. Toggle **Bedside** ON in the top-right corner when stepping away from your desk.
 
 ### 4. Connect Antigravity Hooks, MCP & Live Chat
-Install the lifecycle hooks (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`) and bedside rule into any project you want to monitor/control:
+Install the universal `always_on` bedside rule globally so it applies automatically to **all** Antigravity projects (existing and future):
+```bash
+python3 scripts/install_integrations.py --global
+```
+Install the lifecycle hooks (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`) into any project you want to monitor/control (or pass `--global --with-hooks` to enable hooks globally instead of per project):
 ```bash
 python3 scripts/install_integrations.py --project /path/to/your-project
 ```
