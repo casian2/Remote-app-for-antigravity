@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AgyRemote" />
+  <meta name="theme-color" content="#000000" />
+  <title>AgyRemote</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/icon-180.png?v=2" />
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png?v=2" />
+  <link rel="stylesheet" href="/static/styles.css?v=19" />
+</head>
+<body>
+  <!-- Pairing Screen -->
+  <div id="pair-screen" class="pair-screen hidden">
+    <div class="pair-wrap">
+      <img src="/static/icons/icon-192.png?v=2" alt="AgyRemote" class="pair-logo" />
+      <h1 class="pair-heading">AgyRemote</h1>
+      <p class="pair-sub">Companion iOS pentru Antigravity. Răspunde la întrebări și urmărește progresul proiectelor tale.</p>
+
+      <div class="pair-form">
+        <label class="field-label" for="pair-code-input">Cod de împerechere</label>
+        <input id="pair-code-input" class="otp-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+        <button id="pair-submit-btn" class="btn btn-primary btn-block">Conectează</button>
+        <div id="pair-error" class="form-error hidden"></div>
+      </div>
+
+      <p class="pair-footnote">
+        În Safari pe iOS: <strong>Share → Add to Home Screen</strong> pentru ecran complet și notificări Push.
+      </p>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
+      <div class="top-brand">
+        <span id="conn-dot" class="status-dot offline" aria-label="Status conexiune"></span>
+        <div class="brand-meta">
+          <div class="brand-name">AgyRemote</div>
+          <div id="machine-subtitle" class="brand-sub">Conectare…</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="open-usage-btn" class="ghost-icon-btn" aria-label="AI Usage și limite" title="AI Usage">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </button>
+        <button id="open-screen-btn" class="ghost-icon-btn" aria-label="Live View ecran laptop" title="Live View ecran">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </button>
+        <button id="bedside-pill" class="mode-pill off" aria-label="Comută Bedside Mode">
+          <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+          <span id="bedside-label">Birou</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: INBOX -->
+      <section id="tab-inbox" class="tab-panel active">
+        <div class="page-head">
+          <h1>Inbox</h1>
+          <div class="head-actions">
+            <span id="exec-mode-chip" class="meta-chip">Turbo</span>
+            <button id="clear-inbox-all-btn" class="btn btn-secondary btn-sm hidden">Curăță tot</button>
+            <button id="refresh-inbox-btn" class="ghost-icon-btn" aria-label="Reîmprospătează">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="bedside-banner" class="notice-bar hidden">
+          <div class="notice-copy">
+            <div class="notice-title">Modul Bedside este oprit</div>
+            <div class="notice-sub">Pornește-l ca să primești notificări, întrebări și rezumate pe telefon.</div>
+          </div>
+          <button id="enable-bedside-inline" class="btn btn-primary btn-sm">Pornește</button>
+        </div>
+
+        <div id="inbox-live-tasks" class="live-tasks-card"></div>
+
+        <div class="ios-segmented" style="margin-bottom: 14px;">
+          <button type="button" id="inbox-sub-requests" class="seg-opt active">Cereri</button>
+          <button type="button" id="inbox-sub-notifs" class="seg-opt">Notificări</button>
+        </div>
+
+        <div id="inbox-requests-pane">
+          <div id="inbox-pending-list" class="stack"></div>
+
+          <div id="inbox-empty" class="empty-view hidden">
+            <svg class="empty-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+            </svg>
+            <div class="empty-title">Nicio cerere în așteptare</div>
+            <div class="empty-sub">Când agentul termină un task sau are o întrebare, apare aici.</div>
+            <button id="simulate-btn" class="text-btn">Trimite card de test</button>
+          </div>
+
+          <div id="inbox-history-section" class="section-block hidden">
+            <div class="group-header-row">
+              <span class="group-label">Istoric recent</span>
+              <button id="clear-history-btn" class="text-btn small">Curăță</button>
+            </div>
+            <div id="inbox-history-list" class="inset-group"></div>
+          </div>
+        </div>
+
+        <div id="inbox-notifs-pane" class="hidden">
+          <div class="notif-toolbar">
+            <div class="quick-chips" id="notif-filter-chips" style="margin:0;flex:1">
+              <button type="button" class="quick-chip active" data-nf="all">Toate</button>
+              <button type="button" class="quick-chip" data-nf="tasks">Task &amp; Chat</button>
+              <button type="button" class="quick-chip" data-nf="alerts">Alerte</button>
+              <button type="button" class="quick-chip" data-nf="approvals">Aprobări</button>
+            </div>
+            <button id="clear-notifs-btn" type="button" class="text-btn small">Curăță</button>
+          </div>
+          <div id="inbox-notifs-list" class="inset-group"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROJECTS -->
+      <section id="tab-projects" class="tab-panel">
+        <div class="page-head">
+          <h1>Proiecte</h1>
+          <div class="head-actions">
+            <button id="new-folder-btn" class="btn btn-secondary btn-sm">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Folder
+            </button>
+            <button id="refresh-projects-btn" class="ghost-icon-btn" aria-label="Reîmprospătează">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="group-label">Workspace</div>
+        <div id="projects-list" class="inset-group"></div>
+
+        <div class="section-block">
+          <div class="group-label">Sesiuni recente</div>
+          <div id="sessions-list" class="inset-group"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CHAT (ACP) -->
+      <section id="tab-chat" class="tab-panel">
+        <div class="page-head">
+          <h1>Chat</h1>
+          <button id="new-acp-btn" class="btn btn-secondary btn-sm">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Sesiune
+          </button>
+        </div>
+
+        <div id="acp-auth-banner" class="notice-bar warn hidden">
+          <div class="notice-copy">
+            <div class="notice-title">Necesită autentificare CLI</div>
+            <div class="notice-sub">Rulează <code>agy login</code> o dată pe laptop pentru chat live ACP.</div>
+          </div>
+        </div>
+
+        <div class="ios-segmented" style="margin-bottom: 14px;">
+          <button type="button" id="chat-sub-live" class="seg-opt active">Chat activ</button>
+          <button type="button" id="chat-sub-laptop" class="seg-opt">Sesiuni laptop</button>
+        </div>
+
+        <div id="chat-laptop-pane" class="hidden">
+          <div class="group-label">Apasă o conversație de pe laptop ca să scrii în ea</div>
+          <div id="chat-laptop-list" class="inset-group"></div>
+        </div>
+
+        <div id="chat-live-pane">
+          <div id="acp-session-bar" class="session-strip"></div>
+          <div id="acp-messages" class="chat-stream chat-stream-docked"></div>
+
+          <div id="acp-empty" class="empty-view">
+            <svg class="empty-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <div class="empty-title">Sesiune nouă de lucru</div>
+            <div class="empty-sub">Alege un proiect (sau creează un folder nou) și dă-i agentului primul task.</div>
+            <div class="start-chat-box">
+              <select id="acp-project-select" class="ios-select"></select>
+              <input id="acp-initial-prompt" class="field-input" type="text" placeholder="Primul mesaj (opțional)…" autocomplete="off" />
+              <button id="start-acp-session-btn" class="btn btn-primary btn-block">Pornește sesiune</button>
+              <button id="chat-new-folder-btn" type="button" class="text-btn small" style="margin-top:8px">+ Creează folder nou în proiecte</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="chat-scroll-bottom" type="button" class="scroll-bottom-btn hidden" aria-label="Mergi jos">
+          <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </button>
+
+        <div id="acp-composer-dock" class="composer-dock hidden">
+          <div id="acp-quick-tray" class="quick-tray hidden"></div>
+          <div id="acp-controls-bar" class="acp-controls dock-controls hidden">
+            <select id="acp-model-select" class="mini-select" aria-label="Model Antigravity"></select>
+            <select id="acp-mode-select" class="mini-select" aria-label="Mod sesiune"></select>
+          </div>
+          <form id="acp-composer" class="composer-bar">
+            <button id="acp-quick-btn" type="button" class="composer-aux" aria-label="Prompt-uri rapide" title="Prompt-uri rapide">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <textarea id="acp-input" rows="1" enterkeyhint="enter" placeholder="Mesaj pentru Antigravity…" autocomplete="off"></textarea>
+            <button id="acp-stop-btn" type="button" class="composer-stop hidden" aria-label="Oprește generarea">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+            <button id="acp-send-btn" type="submit" class="composer-send" aria-label="Trimite">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & ACTIVITY -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="page-head">
+          <h1>Setări</h1>
+        </div>
+
+        <div class="group-label">Mod Bedside</div>
+        <div class="inset-group">
+          <div class="list-row">
+            <div class="row-copy">
+              <div class="row-title">Bedside Mode</div>
+              <div class="row-sub">Trimite notificări, întrebări și rezumate pe iPhone</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-bedside" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+
+          <div class="list-row col">
+            <div class="row-copy" style="margin-bottom: 10px;">
+              <div class="row-title">Politică execuție</div>
+              <div id="exec-mode-hint" class="row-sub">Turbo: doar notificări la finalizarea taskurilor, întrebări și „ce facem după”.</div>
+            </div>
+            <div class="ios-segmented">
+              <button type="button" id="mode-turbo-btn" class="seg-opt active">Turbo</button>
+              <button type="button" id="mode-review-btn" class="seg-opt">Request Review</button>
+            </div>
+          </div>
+
+          <div class="list-row">
+            <div class="row-copy">
+              <div class="row-title">Întreabă „Ce facem după?”</div>
+              <div class="row-sub">Stop Hook: primești rezumatul și poți da următorul task</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-stop-hook" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+
+          <div class="list-row">
+            <div class="row-copy">
+              <div class="row-title">Permite comenzi read-only</div>
+              <div class="row-sub">Activ în Request Review (<code>git status</code>, <code>ls</code>)</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-readonly" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+
+          <div class="list-row">
+            <div class="row-copy">
+              <div class="row-title">Mod strict</div>
+              <div class="row-sub">În Request Review, cere aprobare pentru orice tool</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-strict" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="group-label">Notificări Push</div>
+          <div class="inset-group">
+            <div class="list-row col">
+              <div class="row-sub" style="margin-bottom: 12px;">Necesar: deschide din iconița de pe Home Screen (HTTPS Tailscale).</div>
+              <div class="btn-split">
+                <button id="enable-push-btn" class="btn btn-primary btn-sm">Activează Push</button>
+                <button id="test-push-btn" class="btn btn-secondary btn-sm">Trimite test</button>
+              </div>
+              <div id="push-status" class="row-sub" style="margin-top: 8px;"></div>
+            </div>
+            <button id="reset-push-btn" class="list-row action-row">
+              <span class="row-title muted-link">Curăță subscripții Push vechi</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="group-label">Stare Laptop</div>
+          <div id="system-telemetry-box" class="telemetry-grid"></div>
+          <div class="inset-group" style="margin-top: 10px;">
+            <button id="settings-usage-btn" class="list-row clickable">
+              <div class="row-copy">
+                <div class="row-title">AI Usage &amp; Limite (5h / Săpt)</div>
+                <div id="settings-usage-sub" class="row-sub">Vezi cota rămasă per model și alertele de consum</div>
+              </div>
+              <div class="row-right">
+                <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </button>
+            <button id="settings-screen-btn" class="list-row clickable">
+              <div class="row-copy">
+                <div class="row-title">Live View ecran laptop</div>
+                <div id="settings-screen-sub" class="row-sub">Vezi ecranul live în timp real</div>
+              </div>
+              <div class="row-right">
+                <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </button>
+            <div class="list-row col">
+              <div class="row-copy" style="margin-bottom:10px">
+                <div class="row-title">Acțiuni rapide laptop</div>
+                <div id="laptop-ctrl-sub" class="row-sub">Restart serviciu, blocare ecran, volum și sleep</div>
+              </div>
+              <div class="btn-split" style="width:100%;margin-bottom:8px">
+                <button type="button" id="sys-restart-btn" class="btn btn-primary btn-sm">Restart Bridge</button>
+                <button type="button" id="sys-lock-btn" class="btn btn-secondary btn-sm">Lock Screen</button>
+              </div>
+              <div class="sys-vol-grid">
+                <button type="button" id="sys-vol-down" class="btn btn-secondary btn-sm">Vol −</button>
+                <button type="button" id="sys-mute-btn" class="btn btn-secondary btn-sm">Mute</button>
+                <button type="button" id="sys-vol-up" class="btn btn-secondary btn-sm">Vol +</button>
+                <button type="button" id="sys-sleep-btn" class="btn btn-danger-subtle btn-sm">Sleep</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="group-label">Server</div>
+          <div class="inset-group">
+            <div id="server-info-box"></div>
+            <div class="list-row btn-split-row">
+              <button id="rotate-code-btn" class="btn btn-secondary btn-sm">Cod nou</button>
+              <button id="logout-btn" class="btn btn-danger-subtle btn-sm">Deconectează</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="group-label">Activitate recentă</div>
+          <div id="activity-list" class="inset-group"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="Navigare principală">
+      <button class="tab-btn active" data-tab="inbox">
+        <span class="tab-ic-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span id="inbox-badge" class="tab-badge hidden">0</span>
+        </span>
+        <span class="tab-label">Inbox</span>
+      </button>
+
+      <button class="tab-btn" data-tab="projects">
+        <span class="tab-ic-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="tab-label">Proiecte</span>
+      </button>
+
+      <button class="tab-btn" data-tab="chat">
+        <span class="tab-ic-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="tab-label">Chat</span>
+      </button>
+
+      <button class="tab-btn" data-tab="settings">
+        <span class="tab-ic-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </span>
+        <span class="tab-label">Setări</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Navigation Push Sheet -->
+  <div id="detail-sheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <div class="sheet-bar">
+      <button id="sheet-back-btn" class="sheet-back">
+        <svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Înapoi</span>
+      </button>
+      <div id="sheet-title" class="sheet-title">Detalii</div>
+      <div class="sheet-spacer"></div>
+    </div>
+    <div id="sheet-body" class="sheet-body"></div>
+    <div id="sheet-footer" class="sheet-footer hidden"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js?v=19"></script>
+</body>
+</html>

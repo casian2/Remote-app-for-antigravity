@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agy-remote": {
+      "command": "python3",
+      "args": [
+        "/path/to/Remote-app-for-antigravity/integrations/mcp/agy_remote_mcp.py"
+      ]
+    }
+  }
+}
